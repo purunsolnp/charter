@@ -37,6 +37,9 @@ class MedicalChartApp:
             'unmentioned_text': '언급없음'  # 언급되지 않은 항목 표시 텍스트
         }
         
+        # ttk 스타일 설정 (파란색 영역 제거)
+        self.setup_ttk_style()
+        
         # 메뉴바 생성
         self.create_menu()
         
@@ -52,6 +55,35 @@ class MedicalChartApp:
         
         # 재진 정리 탭
         self.create_follow_up_tab()
+        
+        # 재진 정리2 탭 (이전 진료와 현재 진료 비교)
+        self.create_follow_up_comparison_tab()
+    
+    def setup_ttk_style(self):
+        """ttk 스타일 설정 - 파란색 영역 제거"""
+        try:
+            style = ttk.Style()
+            # Windows 기본 테마 사용
+            style.theme_use('vista')
+            
+            # Frame과 LabelFrame의 배경색을 흰색으로 설정
+            style.configure('TFrame', background='white')
+            style.configure('TLabelframe', background='white')
+            style.configure('TLabelframe.Label', background='white', foreground='black')
+            
+            # Notebook 탭의 배경색 설정
+            style.configure('TNotebook', background='white')
+            style.configure('TNotebook.Tab', background='white', foreground='black')
+            
+            # Button의 배경색 설정
+            style.configure('TButton', background='white', foreground='black')
+            
+            # Scale의 배경색 설정
+            style.configure('Horizontal.TScale', background='white')
+            style.configure('Vertical.TScale', background='white')
+            
+        except Exception as e:
+            print(f"스타일 설정 중 오류 발생: {e}")
     
     def load_openai_key(self):
         """OpenAI API 키를 config/openai_key.txt에서 로드"""
@@ -305,7 +337,7 @@ class MedicalChartApp:
          example_frame = ttk.LabelFrame(main_frame, text="예시", padding=10)
          example_frame.pack(fill='x', pady=10)
          
-         example_text = """현재 설정:
+         example_text = f"""현재 설정:
 • 언급되지 않은 항목 표시: {'예' if self.prompt_options['show_unmentioned'] else '아니오'}
 • 표시 텍스트: {self.prompt_options['unmentioned_text']}
 
@@ -375,8 +407,6 @@ class MedicalChartApp:
         )
         self.first_visit_height_scale.set(10)
         self.first_visit_height_scale.pack(fill='y', padx=5)
-        
-
         
         # 버튼
         button_frame = ttk.Frame(first_visit_frame)
@@ -453,8 +483,6 @@ class MedicalChartApp:
         self.follow_up_height_scale.set(10)
         self.follow_up_height_scale.pack(fill='y', padx=5)
         
-
-        
         # 버튼
         button_frame = ttk.Frame(follow_up_frame)
         button_frame.pack(fill='x', padx=10, pady=5)
@@ -492,6 +520,102 @@ class MedicalChartApp:
             state='disabled'
         )
         self.follow_up_output.pack(fill='both', expand=True)
+    
+    def create_follow_up_comparison_tab(self):
+        """재진 정리2 탭 생성 (이전 진료와 현재 진료 비교)"""
+        comparison_frame = ttk.Frame(self.notebook)
+        self.notebook.add(comparison_frame, text="재진 정리2")
+        
+        # 1. 이전 진료 정보 입력 섹션
+        previous_frame = ttk.LabelFrame(comparison_frame, text="1. 이전 진료 정보 입력", padding=10)
+        previous_frame.pack(fill='both', expand=True, padx=10, pady=5)
+        
+        ttk.Label(previous_frame, text="이전 진료 정보를 입력하세요:").pack(anchor='w')
+        
+        # 입력 텍스트 영역 (크기 조절 가능)
+        input_text_frame = ttk.Frame(previous_frame)
+        input_text_frame.pack(fill='both', expand=True, pady=5)
+        
+        self.previous_visit_input = scrolledtext.ScrolledText(
+            input_text_frame, 
+            wrap=tk.WORD,
+            font=('맑은 고딕', 10),
+            height=8
+        )
+        self.previous_visit_input.pack(side='left', fill='both', expand=True)
+        
+        # 세로 크기 조절 슬라이더
+        v_scale_frame = ttk.Frame(input_text_frame)
+        v_scale_frame.pack(side='right', fill='y')
+        
+        ttk.Label(v_scale_frame, text="높이").pack()
+        self.previous_visit_height_scale = ttk.Scale(
+            v_scale_frame, 
+            from_=5, 
+            to=20, 
+            orient='vertical',
+            command=self.adjust_previous_visit_height
+        )
+        self.previous_visit_height_scale.set(8)
+        self.previous_visit_height_scale.pack(fill='y', padx=5)
+        
+
+
+        # 2. 현재 진료 정보 입력 섹션
+        current_frame = ttk.LabelFrame(comparison_frame, text="2. 현재 진료 정보 입력", padding=10)
+        current_frame.pack(fill='both', expand=True, padx=10, pady=5)
+        
+        ttk.Label(current_frame, text="현재 진료 정보를 입력하세요:").pack(anchor='w')
+        
+        # 입력 텍스트 영역 (크기 조절 가능)
+        input_text_frame = ttk.Frame(current_frame)
+        input_text_frame.pack(fill='both', expand=True, pady=5)
+        
+        self.current_visit_input = scrolledtext.ScrolledText(
+            input_text_frame, 
+            wrap=tk.WORD,
+            font=('맑은 고딕', 10),
+            height=8
+        )
+        self.current_visit_input.pack(side='left', fill='both', expand=True)
+        
+        # 세로 크기 조절 슬라이더
+        v_scale_frame = ttk.Frame(input_text_frame)
+        v_scale_frame.pack(side='right', fill='y')
+        
+        ttk.Label(v_scale_frame, text="높이").pack()
+        self.current_visit_height_scale = ttk.Scale(
+            v_scale_frame, 
+            from_=5, 
+            to=20, 
+            orient='vertical',
+            command=self.adjust_current_visit_height
+        )
+        self.current_visit_height_scale.set(8)
+        self.current_visit_height_scale.pack(fill='y', padx=5)
+        
+
+
+        # 중간에 통합된 버튼들
+        button_frame = ttk.Frame(comparison_frame)
+        button_frame.pack(fill='x', padx=10, pady=10)
+        ttk.Button(button_frame, text="Clear", command=self.clear_comparison).pack(side="left", padx=(0, 5))
+        ttk.Button(button_frame, text="복사", command=self.copy_comparison_result).pack(side="left", padx=(0, 5))
+        ttk.Button(button_frame, text="진료정보 정리", command=self.process_comparison).pack(side="left")
+
+        # 3. 이전 진료를 바탕으로 한 현재 진료 정보 결과 섹션
+        comparison_result_frame = ttk.LabelFrame(comparison_frame, text="3. 이전 진료를 바탕으로 한 현재 진료 정보 결과", padding=10)
+        comparison_result_frame.pack(fill='both', expand=True, padx=10, pady=5)
+        
+        # 현재진료 요약 결과 영역
+        self.comparison_output = scrolledtext.ScrolledText(
+            comparison_result_frame, 
+            height=10, 
+            wrap=tk.WORD,
+            font=('맑은 고딕', 10),
+            state='disabled'
+        )
+        self.comparison_output.pack(fill='both', expand=True, pady=5)
     
     def process_first_visit(self):
         """초진 정리 처리"""
@@ -669,6 +793,252 @@ class MedicalChartApp:
             self.follow_up_button.config(state='normal')
             self.root.config(cursor="")
     
+    def process_previous_visit(self):
+        """이전 진료 정보 입력 처리"""
+        if not self.openai_client:
+            messagebox.showerror("오류", "OpenAI API 키가 설정되지 않았습니다.")
+            return
+        
+        user_input = self.previous_visit_input.get("1.0", tk.END).strip()
+        if not user_input:
+            messagebox.showwarning("경고", "이전 진료 정보가 없습니다.")
+            return
+        
+        try:
+            self.previous_visit_button.config(state='disabled')
+            self.root.config(cursor="wait")
+            self.root.update()
+            
+            unmentioned_instruction = ""
+            if self.prompt_options['show_unmentioned']:
+                unmentioned_instruction = f"\n\n중요: 이전 진료 정보에서 언급되지 않은 항목은 '{self.prompt_options['unmentioned_text']}'로 표시해주세요."
+            else:
+                unmentioned_instruction = "\n\n중요: 이전 진료 정보에서 언급되지 않은 항목은 차트에 포함하지 마세요."
+
+            prompt = f"""이전 진료 정보를 정신과 차트 형식으로 정리해주세요:
+
+{user_input}
+
+다음 항목들로 정리해주세요(입력에 있는 정보만 사용):
+- 면담 내용: 이전 면담 중 핵심 주제와 환자 발언 1~3개 인용("...")
+- 최근의 기분
+- 주요 증상: (공황이면 빈도(주 몇 회), 최근 발작 시기, 지속시간, 광장공포증 여부 포함)
+- 수면: 입면 양상, 분절, 취침/수면 지속/기상 시간
+- 식욕: 폭식 여부(주기), 구토 여부
+- 자살사고: 사고만/계획성/구체성/시도·자해 여부/최근 시기
+- 행동 변화
+- 대인관계 변화
+- 관찰된 행동/태도: 이전 면담 중 비언어적 단서
+- 이전 면담 이후 변화: 증상 변화(호전/악화), 기능 변화, 스트레스 요인 변화
+- 외부 진단/검사 결과 업데이트: (반드시 확인) 타기관/검사명/진단명, 시기, 근거 출처 [환자 진술/서류 확인], 본원 확정 여부
+- 중요 사건/트라우마 업데이트: (반드시 확인) 성폭력/성추행/학대 등 사건 경과 및 현재 영향(있으면 인용 1문장)
+- 약물 사용 및 반응: 순응도, 효과/부작용, 자의 중단 여부
+- 법적/행정 이슈 및 안전: 신고/법적 진행, 보호조치, 위험이 있으면 '안전 계획 필요'로 표기
+- 위험/보호 요인 변화 요약
+- 서사형 요약(3문장 이내): 변화의 방향(왜/어떻게), 현재 핵심 쟁점, 다음 단계(추가 평가/치료)의 필요성
+
+중요한 규칙:
+1) 오직 입력된 정보만 사용(추론·가정 금지)
+2) 환자 원문 표현은 따옴표로 짧게 인용, 의학적 정리는 인용 밖에
+3) 각 항목은 "- 항목명: 내용" 한 줄 형식, 복잡한 내용만 줄바꿈 최소화
+4) 문체는 "~했음", "~임" 등 간결한 어미 사용. "~습니다", "~입니다" 등 긴 어미 사용 금지
+5) 공황·수면·식욕·자살사고 세부 포맷 준수
+6) '외부 진단/검사 결과 업데이트', '중요 사건/트라우마 업데이트', '약물 사용 및 반응', '법적/행정 이슈 및 안전', '위험/보호 요인 변화 요약' 항목은 입력에 관련 내용이 없으면 출력에서 완전히 제외
+7) 서사형 요약은 새로운 정보 추가 금지
+{unmentioned_instruction}"""
+
+            response = self.openai_client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=[
+                    {"role": "system", "content": "당신은 정신과 의사입니다. 환자 정보를 체계적으로 정리하는 전문가입니다."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=1500,
+                temperature=0.3
+            )
+            
+            result = response.choices[0].message.content
+            
+            # 결과를 comparison_output에 저장 (임시 저장용)
+            self.comparison_output.config(state='normal')
+            self.comparison_output.delete("1.0", tk.END)
+            self.comparison_output.insert("1.0", f"[이전 진료 정리 결과]\n\n{result}")
+            self.comparison_output.config(state='disabled')
+            
+        except Exception as e:
+            error_msg = str(e)
+            if 'proxy' in error_msg.lower():
+                messagebox.showerror("프록시 오류", 
+                    f"프록시 설정으로 인한 오류가 발생했습니다:\n{error_msg}\n\n"
+                    f"'설정 > 프록시 문제 해결'을 참고하세요.")
+            else:
+                messagebox.showerror("오류", f"처리 중 오류가 발생했습니다: {error_msg}")
+        finally:
+            self.previous_visit_button.config(state='normal')
+            self.root.config(cursor="")
+
+    def process_current_visit(self):
+        """현재 진료 정보 입력 처리"""
+        if not self.openai_client:
+            messagebox.showerror("오류", "OpenAI API 키가 설정되지 않았습니다.")
+            return
+        
+        user_input = self.current_visit_input.get("1.0", tk.END).strip()
+        if not user_input:
+            messagebox.showwarning("경고", "현재 진료 정보가 없습니다.")
+            return
+        
+        try:
+            self.current_visit_button.config(state='disabled')
+            self.root.config(cursor="wait")
+            self.root.update()
+            
+            unmentioned_instruction = ""
+            if self.prompt_options['show_unmentioned']:
+                unmentioned_instruction = f"\n\n중요: 현재 진료 정보에서 언급되지 않은 항목은 '{self.prompt_options['unmentioned_text']}'로 표시해주세요."
+            else:
+                unmentioned_instruction = "\n\n중요: 현재 진료 정보에서 언급되지 않은 항목은 차트에 포함하지 마세요."
+
+            prompt = f"""현재 진료 정보를 정신과 차트 형식으로 정리해주세요:
+
+{user_input}
+
+다음 항목들로 정리해주세요(입력에 있는 정보만 사용):
+- 면담 내용: 현재 면담 중 핵심 주제와 환자 발언 1~3개 인용("...")
+- 최근의 기분
+- 주요 증상: (공황이면 빈도(주 몇 회), 최근 발작 시기, 지속시간, 광장공포증 여부 포함)
+- 수면: 입면 양상, 분절, 취침/수면 지속/기상 시간
+- 식욕: 폭식 여부(주기), 구토 여부
+- 자살사고: 사고만/계획성/구체성/시도·자해 여부/최근 시기
+- 행동 변화
+- 대인관계 변화
+- 관찰된 행동/태도: 현재 면담 중 비언어적 단서
+- 이전 면담 이후 변화: 증상 변화(호전/악화), 기능 변화, 스트레스 요인 변화
+- 외부 진단/검사 결과 업데이트: (반드시 확인) 타기관/검사명/진단명, 시기, 근거 출처 [환자 진술/서류 확인], 본원 확정 여부
+- 중요 사건/트라우마 업데이트: (반드시 확인) 성폭력/성추행/학대 등 사건 경과 및 현재 영향(있으면 인용 1문장)
+- 약물 사용 및 반응: 순응도, 효과/부작용, 자의 중단 여부
+- 법적/행정 이슈 및 안전: 신고/법적 진행, 보호조치, 위험이 있으면 '안전 계획 필요'로 표기
+- 위험/보호 요인 변화 요약
+- 서사형 요약(3문장 이내): 변화의 방향(왜/어떻게), 현재 핵심 쟁점, 다음 단계(추가 평가/치료)의 필요성
+
+중요한 규칙:
+1) 오직 입력된 정보만 사용(추론·가정 금지)
+2) 환자 원문 표현은 따옴표로 짧게 인용, 의학적 정리는 인용 밖에
+3) 각 항목은 "- 항목명: 내용" 한 줄 형식, 복잡한 내용만 줄바꿈 최소화
+4) 문체는 "~했음", "~임" 등 간결한 어미 사용. "~습니다", "~입니다" 등 긴 어미 사용 금지
+5) 공황·수면·식욕·자살사고 세부 포맷 준수
+6) '외부 진단/검사 결과 업데이트', '중요 사건/트라우마 업데이트', '약물 사용 및 반응', '법적/행정 이슈 및 안전', '위험/보호 요인 변화 요약' 항목은 입력에 관련 내용이 없으면 출력에서 완전히 제외
+7) 서사형 요약은 새로운 정보 추가 금지
+{unmentioned_instruction}"""
+
+            response = self.openai_client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=[
+                    {"role": "system", "content": "당신은 정신과 의사입니다. 환자 정보를 체계적으로 정리하는 전문가입니다."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=1500,
+                temperature=0.3
+            )
+            
+            result = response.choices[0].message.content
+            
+            # 결과를 comparison_output에 추가 (임시 저장용)
+            current_content = self.comparison_output.get("1.0", tk.END).strip()
+            self.comparison_output.config(state='normal')
+            if current_content and not current_content.startswith("[이전 진료 정리 결과]"):
+                self.comparison_output.delete("1.0", tk.END)
+            self.comparison_output.insert("1.0", f"{current_content}\n\n[현재 진료 정리 결과]\n\n{result}")
+            self.comparison_output.config(state='disabled')
+            
+        except Exception as e:
+            error_msg = str(e)
+            if 'proxy' in error_msg.lower():
+                messagebox.showerror("프록시 오류", 
+                    f"프록시 설정으로 인한 오류가 발생했습니다:\n{error_msg}\n\n"
+                    f"'설정 > 프록시 문제 해결'을 참고하세요.")
+            else:
+                messagebox.showerror("오류", f"처리 중 오류가 발생했습니다: {error_msg}")
+        finally:
+            self.current_visit_button.config(state='normal')
+            self.root.config(cursor="")
+
+    def process_comparison(self):
+        """이전 진료를 바탕으로 한 현재진료 요약 처리"""
+        if not self.openai_client:
+            messagebox.showerror("오류", "OpenAI API 키가 설정되지 않았습니다.")
+            return
+        
+        try:
+            self.comparison_output.config(state='normal')
+            self.comparison_output.delete("1.0", tk.END)
+
+            # 이전 진료 정보 (입력에서 직접 가져오기)
+            previous_info = self.previous_visit_input.get("1.0", tk.END).strip()
+            if not previous_info:
+                self.comparison_output.insert("1.0", "이전 진료 정보가 없어 현재진료 요약을 생성할 수 없습니다.\n")
+                self.comparison_output.config(state='disabled')
+                return
+
+            # 현재 진료 정보 (입력에서 직접 가져오기)
+            current_info = self.current_visit_input.get("1.0", tk.END).strip()
+            if not current_info:
+                self.comparison_output.insert("1.0", "현재 진료 정보가 없어 요약을 생성할 수 없습니다.\n")
+                self.comparison_output.config(state='disabled')
+                return
+
+            # 이전 진료를 바탕으로 한 현재진료 요약 프롬프트
+            prompt = f"""이전 진료 정보를 바탕으로 현재 진료 정보를 요약해주세요.
+
+이전 진료 정보:
+{previous_info}
+
+현재 진료 정보:
+{current_info}
+
+이전 진료 정보를 참고하여 현재 진료를 다음 항목들로 요약해주세요:
+1. 주요 증상 및 변화: 이전 진료 대비 현재 증상의 주요 변화점
+2. 치료 반응 및 효과: 이전 치료의 효과와 현재 상태
+3. 새로운 문제나 우려사항: 이전 진료에서 새롭게 나타난 문제
+4. 기능적 상태 변화: 일상생활, 사회적 기능 등의 변화
+5. 치료 계획 및 권고사항: 현재 상태에 따른 치료 방향
+
+중요한 규칙:
+1) 오직 입력된 정보만 사용(추론·가정 금지)
+2) 이전 진료 정보를 바탕으로 현재 진료를 요약
+3) 각 항목은 "- 항목명: 내용" 한 줄 형식, 복잡한 내용만 줄바꿈 최소화
+4) 문체는 "~했음", "~임" 등 간결한 어미 사용. "~습니다", "~입니다" 등 긴 어미 사용 금지
+5) 이전 진료와의 연속성을 고려한 요약 작성"""
+
+            response = self.openai_client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=[
+                    {"role": "system", "content": "당신은 정신과 의사입니다. 환자 정보를 체계적으로 정리하는 전문가입니다."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=1500,
+                temperature=0.3
+            )
+            
+            result = response.choices[0].message.content
+            
+            # 결과 출력
+            self.comparison_output.insert("1.0", result)
+            self.comparison_output.config(state='disabled')
+            
+        except Exception as e:
+            error_msg = str(e)
+            if 'proxy' in error_msg.lower():
+                messagebox.showerror("프록시 오류", 
+                    f"프록시 설정으로 인한 오류가 발생했습니다:\n{error_msg}\n\n"
+                    f"'설정 > 프록시 문제 해결'을 참고하세요.")
+            else:
+                messagebox.showerror("오류", f"현재진료 요약 생성 중 오류가 발생했습니다: {error_msg}")
+        finally:
+            self.comparison_output.config(state='disabled')
+            self.root.config(cursor="")
+
+    # 유틸리티 함수들
     def adjust_first_visit_height(self, value):
         """초진 탭 입력 영역 높이 조절"""
         try:
@@ -676,8 +1046,6 @@ class MedicalChartApp:
             self.first_visit_input.config(height=height)
         except:
             pass
-    
-
     
     def adjust_follow_up_height(self, value):
         """재진 탭 입력 영역 높이 조절"""
@@ -687,8 +1055,23 @@ class MedicalChartApp:
         except:
             pass
     
+    def adjust_previous_visit_height(self, value):
+        """이전 진료 탭 입력 영역 높이 조절"""
+        try:
+            height = int(float(value))
+            self.previous_visit_input.config(height=height)
+        except:
+            pass
 
+    def adjust_current_visit_height(self, value):
+        """현재 진료 탭 입력 영역 높이 조절"""
+        try:
+            height = int(float(value))
+            self.current_visit_input.config(height=height)
+        except:
+            pass
     
+    # 복사 함수들
     def copy_first_visit_result(self):
         """초진 정리 결과를 클립보드에 복사"""
         try:
@@ -713,6 +1096,43 @@ class MedicalChartApp:
         except Exception as e:
             messagebox.showerror("복사 오류", f"클립보드 복사 중 오류가 발생했습니다: {str(e)}")
     
+    def copy_previous_visit_result(self):
+        """이전 진료 입력 정보를 클립보드에 복사"""
+        try:
+            result_text = self.previous_visit_input.get('1.0', tk.END).strip()
+            if result_text:
+                pyperclip.copy(result_text)
+                messagebox.showinfo("복사 완료", "이전 진료 입력 정보가 클립보드에 복사되었습니다.")
+            else:
+                messagebox.showwarning("복사 실패", "복사할 내용이 없습니다.")
+        except Exception as e:
+            messagebox.showerror("복사 오류", f"클립보드 복사 중 오류가 발생했습니다: {str(e)}")
+
+    def copy_current_visit_result(self):
+        """현재 진료 입력 정보를 클립보드에 복사"""
+        try:
+            result_text = self.current_visit_input.get('1.0', tk.END).strip()
+            if result_text:
+                pyperclip.copy(result_text)
+                messagebox.showinfo("복사 완료", "현재 진료 입력 정보가 클립보드에 복사되었습니다.")
+            else:
+                messagebox.showwarning("복사 실패", "복사할 내용이 없습니다.")
+        except Exception as e:
+            messagebox.showerror("복사 오류", f"클립보드 복사 중 오류가 발생했습니다: {str(e)}")
+    
+    def copy_comparison_result(self):
+        """비교 분석 결과를 클립보드에 복사"""
+        try:
+            result_text = self.comparison_output.get('1.0', tk.END).strip()
+            if result_text:
+                pyperclip.copy(result_text)
+                messagebox.showinfo("복사 완료", "비교 분석 결과가 클립보드에 복사되었습니다.")
+            else:
+                messagebox.showwarning("복사 실패", "복사할 내용이 없습니다.")
+        except Exception as e:
+            messagebox.showerror("복사 오류", f"클립보드 복사 중 오류가 발생했습니다: {str(e)}")
+    
+    # Clear 함수들
     def clear_first_visit(self):
         """초진 정리 입력과 출력을 모두 지우기"""
         self.first_visit_input.delete('1.0', tk.END)
@@ -726,6 +1146,22 @@ class MedicalChartApp:
         self.follow_up_output.config(state='normal')
         self.follow_up_output.delete('1.0', tk.END)
         self.follow_up_output.config(state='disabled')
+    
+    def clear_previous_visit(self):
+        """이전 진료 입력을 지우기"""
+        self.previous_visit_input.delete('1.0', tk.END)
+
+    def clear_current_visit(self):
+        """현재 진료 입력을 지우기"""
+        self.current_visit_input.delete('1.0', tk.END)
+    
+    def clear_comparison(self):
+        """재진 정리2 탭의 모든 입력과 결과를 지우기"""
+        self.previous_visit_input.delete('1.0', tk.END)
+        self.current_visit_input.delete('1.0', tk.END)
+        self.comparison_output.config(state='normal')
+        self.comparison_output.delete('1.0', tk.END)
+        self.comparison_output.config(state='disabled')
     
     def show_help(self):
         """도움말 창 표시"""
